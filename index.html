@@ -174,20 +174,18 @@ a{color:var(--accent)}
    <div class="card">
     <h2>今週の見込みポイント <span class="pill" id="weekPill">0 / 100</span></h2>
     <div class="week-bar"><i id="weekBar" style="width:0"></i></div>
-    <p class="muted">今週のポイントは、毎週決まった時間にまとめて追加されます。</p>
+    <p class="muted">週が終わったあと、3日間の確認をしてから追加されます。</p>
     <div class="days" id="days"></div>
     <div class="stat">
      <div><b id="sDays">0</b><span>回収した日</span></div>
      <div><b id="sBonus">—</b><span>週3日ボーナス</span></div>
-     <div><b id="sChecks">0/5</b><span>マップの印</span></div>
     </div>
    </div>
    <div class="card">
     <h2>ポイントのつき方</h2>
     <table class="rules">
      <tr><td>写真を撮ってゴミを回収（1日1回まで）</td><td>10 pt</td></tr>
-     <tr><td>1週間に3日以上回収</td><td>+20 pt</td></tr>
-     <tr><td>ゴミの多い場所をマップにチェック（週5回まで）</td><td>2 pt</td></tr>
+     <tr><td>1週間に3日以上回収</td><td>+30 pt</td></tr>
      <tr><td>1週間でもらえる最大</td><td>100 pt</td></tr>
     </table>
     <p class="muted" style="margin-top:var(--sp1)">続けた日数を重く、ゴミの量は軽く見ています。</p>
@@ -213,7 +211,7 @@ a{color:var(--accent)}
     <div class="label">どこで拾ったゴミ？</div>
     <div class="pick" id="pickList"></div>
    </div>
-   <label class="check"><input type="checkbox" id="toChat" checked> チャットにも投稿する</label>
+   <label class="check"><input type="checkbox" id="toChat" checked> チャットにも投稿する（毎日の決まった時間にまとめて）</label>
    <input class="input" id="camNote" maxlength="120" placeholder="ひとこと（例：駅前のベンチの下にありました）">
    <div class="count" id="camCount">0 / 80</div>
    <p class="err" id="noteErr"></p>
@@ -263,7 +261,7 @@ a{color:var(--accent)}
 
 <script>
 // ================= 設定値（ここを変えるとルールが変わる） =================
-const RULES = { pickupPerDay:10, bonusDays:3, bonusPts:20, checkPts:2, checkMax:5, weekMax:100, exchangeCost:100 };
+const RULES = { pickupPerDay:10, bonusDays:3, bonusPts:30, weekMax:100, exchangeCost:100, graceDays:3, reportLimit:3, banDays:7 };
 const LIMITS = { name:16, chat:200, note:80, photoMB:20, chatPage:50 };
 const FALLBACK = {lat:33.7262, lng:135.9930, name:'新宮駅付近'}; // 位置情報が取れないときの仮の場所
 const DAYNAMES = ['日','月','火','水','木','金','土'];
@@ -305,7 +303,7 @@ function prevBoundary(now, dow, hour){
 }
 function newState(){
   const s = {
-    v:2, name:'', payDow:0, payHour:20, trial:false, balance:0, weekStart:0,
+    v:2, name:'', payDow:0, payHour:20, trial:false, balance:0, postHour:18, viewer:1, banUntil:0, pending:[], weekStart:0,
     week:{pickupDays:[], checks:0}, history:[], exchanges:[], photos:{},
     spots:[
       {id:1,lat:33.7275,lng:135.9912,status:'trash',note:'サンプル：駅前の植え込み',at:Date.now()-86400000*2},
@@ -331,7 +329,8 @@ function sanitize(s){
     v:2,
     name: typeof s.name==='string' ? s.name.slice(0,LIMITS.name) : '',
     payDow: num(s.payDow,0,0,6), payHour: num(s.payHour,20,0,23), trial: !!s.trial,
-    balance: num(s.balance,0,0,1e7), weekStart: num(s.weekStart,d.weekStart,0,9e15),
+    balance: num(s.balance,0,0,1e7), postHour: num(s.postHour,18,0,23), viewer: num(s.viewer,1,1,4), banUntil: num(s.banUntil,0,0,9e15),
+    pending: arr(s.pending).filter(x=>x&&Number.isFinite(x.payAt)&&Number.isFinite(x.pts)), weekStart: num(s.weekStart,d.weekStart,0,9e15),
     week:{ pickupDays: arr(s.week&&s.week.pickupDays).filter(x=>typeof x==='string'), checks: num(s.week&&s.week.checks,0,0,1000) },
     history: arr(s.history).filter(h=>h&&Number.isFinite(h.at)),
     exchanges: arr(s.exchanges).filter(e=>e&&Number.isFinite(e.at)),
@@ -396,21 +395,20 @@ function photoOf(id){ return id!=null && S.photos[id] ? S.photos[id] : null; }
 function weekPoints(w){
   const days=w.pickupDays.length, pick=days*RULES.pickupPerDay;
   const bonus=days>=RULES.bonusDays?RULES.bonusPts:0;
-  const checks=Math.min(w.checks,RULES.checkMax)*RULES.checkPts;
-  return {days,pick,bonus,checks,total:Math.min(pick+bonus+checks,RULES.weekMax)};
+  return {days,pick,bonus,total:Math.min(pick+bonus,RULES.weekMax)};
 }
+function banned(){ return Date.now() < S.banUntil; }
 function settleWeeks(force){
   let changed=false;
   while (Date.now() >= S.weekStart + WEEK || force){
-    const p=weekPoints(S.week);
-    if (p.total>0 || force){
-      S.balance+=p.total;
-      S.history.unshift({at:force?Date.now():S.weekStart+WEEK, pts:p.total, label:`回収${p.days}日・チェック${Math.min(S.week.checks,RULES.checkMax)}回`});
-    }
+    const p=weekPoints(S.week), end=force?Date.now():S.weekStart+WEEK;
+    if (p.total>0) S.pending.push({payAt:end+RULES.graceDays*86400000, pts:p.total, label:`回収${p.days}日`});
     S.week={pickupDays:[],checks:0};
-    S.weekStart = force ? Date.now() : S.weekStart+WEEK;
-    changed=true; force=false;
+    S.weekStart=end; changed=true; force=false;
   }
+  const due=S.pending.filter(x=>x.payAt<=Date.now());
+  due.forEach(x=>{ S.balance+=x.pts; S.history.unshift({at:x.payAt,pts:x.pts,label:x.label}); });
+  if (due.length){ S.pending=S.pending.filter(x=>!due.includes(x)); changed=true; }
   if (changed) save();
 }
 function today(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
@@ -453,13 +451,14 @@ function renderHome(){
   $('exBtn').disabled=S.balance<RULES.exchangeCost;
   $('exBtn').textContent=S.balance>=RULES.exchangeCost?'ポイントを交換する':`交換まであと ${RULES.exchangeCost-S.balance} pt`;
   const next=new Date(S.weekStart+WEEK);
-  $('nextPay').textContent=`次のポイント追加：${next.getMonth()+1}/${next.getDate()}（${DAYNAMES[next.getDay()]}）${next.getHours()}:00`;
+  $('nextPay').textContent=`今週の締め：${next.getMonth()+1}/${next.getDate()}（${DAYNAMES[next.getDay()]}）${next.getHours()}:00（付与は3日後）`
+    +S.pending.map(x=>`／確認中 ${x.pts}pt（${fmt(x.payAt)}に付与）`).join('')
+    +(banned()?`／⛔ 通報により ${fmt(S.banUntil)} までポイントはつきません`:'');
   const p=weekPoints(S.week);
   $('weekPill').textContent=`${p.total} / ${RULES.weekMax}`;
   $('weekBar').style.width=(p.total/RULES.weekMax*100)+'%';
   $('sDays').textContent=p.days;
   $('sBonus').textContent=p.bonus?'+'+p.bonus:`あと${Math.max(RULES.bonusDays-p.days,0)}日`;
-  $('sChecks').textContent=`${Math.min(S.week.checks,RULES.checkMax)}/${RULES.checkMax}`;
   let html='';
   for(let i=0;i<7;i++){ const d=new Date(S.weekStart+i*86400000); const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
     html+=`<span class="${S.week.pickupDays.includes(k)?'done':''}">${DAYNAMES[d.getDay()]}<br>${d.getDate()}</span>`; }
@@ -484,7 +483,7 @@ function dist(a,b){ const R=6371000,t=x=>x*Math.PI/180,dLa=t(b.lat-a.lat),dLo=t(
 // ================= カメラ =================
 let mode='found', photo=null, lastPos=null, busy=false;
 const help={
-  found:'落ちているゴミを撮ると、その場所がマップに 🗑️ で記録されます（ゴミの多い場所のチェック：2pt、週5回まで）。',
+  found:'落ちているゴミを撮ると、その場所がマップに 🗑️ で記録されます（ポイントはつきません）。',
   dispose:'拾ったゴミを捨てているところを撮ります。どこで拾ったかを選ぶと、マップの 🗑️ が ✨ に変わります（1日1回 10pt）。'
 };
 function setMode(m){ mode=m==='dispose'?'dispose':'found'; draft.mode=mode; saveDraft();
@@ -527,18 +526,20 @@ $('saveShot').onclick=async()=>{
   const pid=addPhoto(photo); let msg='';
   if (mode==='found'){
     S.spots.push({id:S.nextId++,lat:pos.lat,lng:pos.lng,status:'trash',note:n.value||'ゴミの多い場所',at:Date.now(),photoId:pid});
-    if (S.week.checks<RULES.checkMax){ S.week.checks++; msg=`マップに記録しました（+${RULES.checkPts}pt 見込み）`; }
-    else msg='マップに記録しました（今週のチェック上限に達しています）';
+    msg='マップに記録しました';
   } else {
     const pk=(document.querySelector('input[name=pk]:checked')||{}).value;
     const s=pk&&pk!=='none'?S.spots.find(x=>String(x.id)===pk):null;
     if (s){ s.status='clean'; s.at=Date.now(); s.cleanPhotoId=pid; }
     else S.spots.push({id:S.nextId++,lat:pos.lat,lng:pos.lng,status:'clean',note:n.value||'ここで拾われました',at:Date.now(),photoId:pid});
-    if (!S.week.pickupDays.includes(today())){ S.week.pickupDays.push(today()); msg=`回収を記録しました（+${RULES.pickupPerDay}pt 見込み）`; }
+    if (banned()) msg='記録しました（ペナルティ中のためポイントなし）';
+    else if (!S.week.pickupDays.includes(today())){ S.week.pickupDays.push(today()); msg=`回収を記録しました（+${RULES.pickupPerDay}pt 見込み）`; }
     else msg='回収を記録しました（今日の回収ポイントは記録済み）';
   }
   if ($('toChat').checked){
-    S.chat.push({id:S.nextId++,name:S.name||'わたし',me:true,text:n.value||(mode==='found'?'ゴミを見つけました！':'ゴミを拾って捨てました！'),photoId:pid,at:Date.now(),cheers:0,tag:mode==='found'?'🗑️ ゴミを見つけた':'✨ 拾って捨てた'});
+    const due=new Date(); due.setHours(S.postHour,0,0,0); if(due<=new Date()) due.setDate(due.getDate()+1);
+    msg+=`／写真は${fmt(due)}にチャットへ投稿`;
+    S.chat.push({id:S.nextId++,showAt:due.getTime(),name:S.name||'わたし',me:true,text:n.value||(mode==='found'?'ゴミを見つけました！':'ゴミを拾って捨てました！'),photoId:pid,at:Date.now(),cheers:0,tag:mode==='found'?'🗑️ ゴミを見つけた':'✨ 拾って捨てた'});
   }
   if (pos.fallback) msg+='／位置が取れないため'+FALLBACK.name+'を仮に使用';
   save(); toast(msg);
@@ -589,17 +590,28 @@ function msgHTML(m){
   const pic=photoOf(m.photoId);
   return `<div class="msg ${m.me?'me':''}"><div class="meta">${esc(m.name)}・${fmt(m.at)}</div>
     <div class="bubble">${m.tag?`<span class="tag">${esc(m.tag)}</span><br>`:''}${esc(m.text)}${pic?`<img src="${pic}" alt="投稿された写真" loading="lazy" decoding="async">`:(m.photoId!=null?'<span class="gone">（写真は容量のため整理されました）</span>':'')}</div>
-    <div class="cheer"><button data-c="${m.id}" aria-label="応援する">👏 <span>${m.cheers||0}</span></button></div></div>`;
+    <div class="cheer"><button data-c="${m.id}" aria-label="応援する">👏 <span>${m.cheers||0}</span></button>${m.me&&S.viewer===1?'':`<button data-r="${m.id}">${(m.reports||[]).includes(S.viewer)?'通報済み':'🚩 通報'}</button>`}${(m.reports||[]).length>=RULES.reportLimit?'<small> ⛔ 通報が3件</small>':''}</div></div>`;
 }
 function renderChat(scroll){
-  const list=$('chatList'), total=S.chat.length, start=Math.max(0,total-chatShown);
+  const shown=S.chat.filter(m=>!m.showAt||m.showAt<=Date.now()).sort((a,b)=>(a.showAt||a.at)-(b.showAt||b.at));
+  const list=$('chatList'), total=shown.length, start=Math.max(0,total-chatShown);
   const prevH=list.scrollHeight, prevTop=list.scrollTop;
-  list.innerHTML=(start>0?`<button class="more" id="moreBtn">前の投稿を表示（あと${start}件）</button>`:'')+S.chat.slice(start).map(msgHTML).join('');
+  list.innerHTML=(start>0?`<button class="more" id="moreBtn">前の投稿を表示（あと${start}件）</button>`:'')+shown.slice(start).map(msgHTML).join('');
   if (scroll) list.scrollTop=list.scrollHeight; else list.scrollTop=list.scrollHeight-prevH+prevTop;
 }
 // 1つの係でまとめて受け取る（投稿が多くても軽い）
 $('chatList').addEventListener('click',e=>{
   if (e.target.closest('#moreBtn')){ chatShown+=LIMITS.chatPage; renderChat(false); return; }
+  const rb=e.target.closest('[data-r]');
+  if (rb){
+    const t=S.chat.find(x=>String(x.id)===rb.dataset.r); if(!t) return;
+    t.reports=t.reports||[];
+    if (t.reports.includes(S.viewer)) return toast('この投稿はもう通報しています',true);
+    if (!confirm('この投稿を通報しますか？')) return;
+    t.reports.push(S.viewer);
+    if (t.me && t.reports.length===RULES.reportLimit) S.banUntil=Date.now()+RULES.banDays*86400000;
+    save(); renderChat(false); return toast('通報しました');
+  }
   const b=e.target.closest('[data-c]'); if(!b) return;
   const m=S.chat.find(x=>String(x.id)===b.dataset.c); if(!m) return;
   m.cheers=(m.cheers||0)+1; b.querySelector('span').textContent=m.cheers; saveSoon();
@@ -634,7 +646,7 @@ $('exBtn').onclick=()=>{
    <p class="muted">交換品は仮のものです。協力店で、この画面のコードを見せて受け取ります。</p>
    <div class="pick" style="margin:var(--sp2) 0">
     <label><input type="radio" name="item" value="ゴミ祭で作ったリサイクル品" checked> ♻️ ゴミ祭で作ったリサイクル品</label>
-    <label><input type="radio" name="item" value="協力店のクーポン"> 🎫 協力店のクーポン（〇円以上で〇円引き）</label>
+    ${S.trial?'<p class="muted">クーポンはお店と相談中のため、試運転では出ません。</p>':'<label><input type="radio" name="item" value="協力店のクーポン"> 🎫 協力店のクーポン（内容はお店と相談中）</label>'}
    </div>
    <div class="row"><button class="btn ghost" id="exCancel">やめる</button><button class="btn accent" id="exOk">交換する</button></div>`);
   $('exCancel').onclick=()=>closeSheet();
@@ -657,9 +669,11 @@ function openSettings(first){
     <div class="row"><select class="input" id="stDow">${DAYNAMES.map((d,i)=>`<option value="${i}" ${i===S.payDow?'selected':''}>${d}曜日</option>`).join('')}</select>
     <select class="input" id="stHour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===S.payHour?'selected':''}>${h}:00</option>`).join('')}</select></div><p class="err" id="stPayErr"></p></div>
    <label class="check" style="margin-top:0"><input type="checkbox" id="stTrial" ${S.trial?'checked':''}> 試運転モード（清掃活動への参加でポイント）</label>
+   <div class="field"><span>写真をチャットに出す時間（毎日）</span><select class="input" id="stPost">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===S.postHour?'selected':''}>${h}:00</option>`).join('')}</select></div>
+   <div class="field"><span>デモ用：いま使っている人（通報のテスト）</span><select class="input" id="stViewer">${[1,2,3,4].map(i=>`<option value="${i}" ${i===S.viewer?'selected':''}>${i===1?'自分':'ほかの人'+(i-1)}</option>`).join('')}</select></div>
    <button class="btn" id="stSave" style="margin-top:var(--sp2)">保存する</button>
    <hr><p class="muted" style="margin-bottom:var(--sp1)">デモ用（発表や試運転の説明で使う）</p>
-   <div class="row"><button class="btn ghost" id="stSettle">今週分を追加</button><button class="btn ghost" id="stReset">データを消す</button></div>`);
+   <div class="row"><button class="btn ghost" id="stSettle">今週をしめる</button><button class="btn ghost" id="stPay">確認を終えて付与</button><button class="btn ghost" id="stPostNow">写真を今すぐ投稿</button><button class="btn ghost" id="stReset">データを消す</button></div>`);
   const nm=$('stName'); nm.value = typeof draft.name==='string' ? draft.name : S.name;
   counter(nm,$('stCount'),LIMITS.name);
   nm.addEventListener('input',()=>{ draft.name=nm.value; saveDraft(); counter(nm,$('stCount'),LIMITS.name); showErr(nm,$('stNameErr'),''); });
@@ -669,10 +683,12 @@ function openSettings(first){
     const dow=Number($('stDow').value), hr=Number($('stHour').value);
     if (!Number.isInteger(dow)||dow<0||dow>6||!Number.isInteger(hr)||hr<0||hr>23) return showErr(null,$('stPayErr'),'曜日か時間の値が正しくありません。選び直してください');
     if (dow!==S.payDow||hr!==S.payHour){ S.payDow=dow; S.payHour=hr; S.weekStart=prevBoundary(new Date(),dow,hr); }
-    S.name=r.value; S.trial=$('stTrial').checked; delete draft.name; saveDraft();
+    S.postHour=Number($('stPost').value); S.viewer=Number($('stViewer').value); S.name=r.value; S.trial=$('stTrial').checked; delete draft.name; saveDraft();
     save(); closeSheet(); renderHome(); toast('保存しました');
   };
-  $('stSettle').onclick=()=>{ const p=weekPoints(S.week).total; settleWeeks(true); closeSheet(); renderHome(); toast(`今週分 ${p}pt を追加しました`); };
+  $('stSettle').onclick=()=>{ const p=weekPoints(S.week).total; settleWeeks(true); closeSheet(); renderHome(); toast(`今週分 ${p}pt は確認中になりました`); };
+  $('stPay').onclick=()=>{ S.pending.forEach(x=>x.payAt=Date.now()); settleWeeks(false); closeSheet(); renderHome(); toast('確認中のポイントを付与しました'); };
+  $('stPostNow').onclick=()=>{ S.chat.forEach(m=>{ if(m.showAt>Date.now()) m.showAt=Date.now(); }); save(); closeSheet(); if(current==='chat') renderChat(true); toast('写真を投稿しました'); };
   $('stReset').onclick=()=>{
     $('sheet').innerHTML=`<h3>データを消しますか？</h3><p class="muted" style="margin-bottom:var(--sp2)">この端末のポイント・写真・チャットがすべて消えます。元に戻せません。</p><div class="row"><button class="btn ghost" id="rsNo">やめる</button><button class="btn accent" id="rsYes">消す</button></div>`;
     $('rsNo').onclick=()=>closeSheet();
@@ -681,12 +697,15 @@ function openSettings(first){
 }
 $('whoBtn').onclick=()=>openSettings(false);
 
-$('trialBtn').onclick=()=>{ if(S.week.pickupDays.includes(today())) return;
+$('trialBtn').onclick=()=>{ if(banned()) return toast('ペナルティ中のためポイントはつきません',true); if(S.week.pickupDays.includes(today())) return;
   S.week.pickupDays.push(today()); save(); renderHome(); toast(`清掃活動への参加を記録しました（+${RULES.pickupPerDay}pt 見込み）`); };
 
 // ================= 予期しないエラー =================
 window.addEventListener('error',()=>toast('エラーが起きました。もう一度試すか、ページを読み込み直してください',true));
 window.addEventListener('unhandledrejection',()=>toast('エラーが起きました。もう一度試してください',true));
+
+// 1分ごとに、付与と定時投稿を確かめる
+setInterval(()=>{ settleWeeks(false); if(current==='home') renderHome(); if(current==='chat') renderChat(false); },60000);
 
 // ================= 起動 =================
 bindDraft($('chatTxt'),'chat');
