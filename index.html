@@ -2,169 +2,225 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="application-name" content="まちピカ">
+<meta name="apple-mobile-web-app-title" content="まちピカ">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ポイっと集合！アプリ（試作）</title>
+<title>まちピカ（試作）</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%BB%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 :root{
-  --dark:#1E3832;--dark-h:#2B4C44;--light:#F7F5EF;--mist:#E6EEE8;--mist-h:#D9E4DC;
-  --accent:#D9662B;--accent-h:#C25520;--body:#44524D;--muted:#6B7B75;--line:#D5DED8;--soft:#BFD3CB;--err:#B3261E;
-  /* 文字の大きさは4段階だけ */
-  --fs-s:12px;--fs-m:14px;--fs-l:16px;--fs-xl:20px;
-  /* 余白は8の倍数 */
+  --dark:#1E3832;--dark-h:#2F5048;--light:#F7F5EF;--mist:#E3ECE6;--mist-h:#D2E0D6;
+  --accent:#B4501A;--accent-h:#963F12;--accent-bg:#FBEDE3;--body:#33413C;--muted:#4D5C57;--line:#B9C8C0;--soft:#C9DBD3;--err:#A3221B;--focus:#1A5FB4;
+  /* 文字の大きさ（rem＝画面全体の文字の大きさに合わせて変わる） */
+  --fs-s:.9rem;--fs-m:1rem;--fs-l:1.15rem;--fs-xl:1.4rem;
   --sp1:8px;--sp2:16px;--sp3:24px;
+  --tap:56px; /* 押しやすい大きさ */
 }
+html{font-size:18px}
+html.big{font-size:22px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Meiryo",sans-serif;font-size:var(--fs-m);line-height:1.6;background:var(--light);color:var(--dark);-webkit-tap-highlight-color:transparent}
-button{font:inherit;cursor:pointer}
-.app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--light)}
-header{background:var(--dark);color:var(--light);padding:12px var(--sp2);display:flex;align-items:center;justify-content:space-between;gap:var(--sp1)}
-header h1{font-size:var(--fs-xl);line-height:1.3;margin:0;font-weight:900}
-header .sub{font-size:var(--fs-s);color:var(--soft)}
-header .who{font-size:var(--fs-s);background:rgba(255,255,255,.12);border:none;color:var(--light);border-radius:999px;padding:8px 14px;flex:none}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Noto Sans JP","Noto Sans CJK JP","Meiryo",sans-serif;font-size:var(--fs-m);line-height:1.7;background:var(--light);color:var(--dark);-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;background:var(--light)}
+header{background:var(--dark);color:#fff;padding:12px var(--sp2);display:flex;align-items:center;justify-content:space-between;gap:var(--sp1)}
+header h1{font-size:1.25rem;line-height:1.3;margin:0;font-weight:900;white-space:nowrap}
+header .sub{font-size:var(--fs-s);color:#DCE8E2}
+header .who{font-size:var(--fs-s);font-weight:700;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:6px 14px;min-height:48px;flex:none}
 main{flex:1;overflow-y:auto;position:relative}
 .view{display:none;padding:var(--sp2)}
 .view.on{display:block}
 #v-map.on,#v-chat.on{display:flex;flex-direction:column;padding:0;height:100%}
-nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:none;padding:8px 0;font-size:var(--fs-s);color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
-nav button .ic{font-size:var(--fs-xl);line-height:1.2}
-nav button.on{color:var(--accent);font-weight:700}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:var(--sp2);margin-bottom:var(--sp2)}
+nav{display:flex;background:#fff;border-top:2px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-width:0;background:none;border:none;min-height:64px;padding:6px 0;font-size:.8rem;font-weight:700;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-top:4px solid transparent}
+nav button .ic{font-size:1.5rem;line-height:1.1}
+nav button.on{color:var(--accent);border-top-color:var(--accent);background:var(--accent-bg)}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:var(--sp2);margin-bottom:var(--sp2)}
 .card:last-child{margin-bottom:0}
-.card h2{font-size:var(--fs-l);margin:0 0 var(--sp1);display:flex;align-items:center;gap:var(--sp1)}
-.muted{color:var(--muted);font-size:var(--fs-s);line-height:1.6;margin:0}
+.card h2{font-size:var(--fs-l);line-height:1.4;margin:0 0 var(--sp1);display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp1)}
+.muted{color:var(--muted);font-size:var(--fs-s);line-height:1.7;margin:0}
 .stack>*+*{margin-top:var(--sp1)}
-/* ボタン（ホバーで色が少し変わる） */
-.btn{display:block;width:100%;border:none;border-radius:12px;padding:12px;font-weight:700;font-size:var(--fs-l);background:var(--dark);color:#fff;text-align:center;text-decoration:none;transition:background-color .2s,transform .1s}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:var(--tap);border:none;border-radius:14px;padding:10px 14px;font-weight:700;font-size:var(--fs-l);line-height:1.4;background:var(--dark);color:#fff;text-align:center;text-decoration:none;transition:background-color .2s,transform .1s}
 .btn.accent{background:var(--accent)}
-.btn.ghost{background:var(--mist);color:var(--dark)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--mist);color:var(--dark);border:2px solid var(--line)}
+.btn:disabled{background:#C8D0CC;color:#3E4A46;cursor:not-allowed}
 .btn:not(:disabled):active{transform:scale(.98)}
 @media (hover:hover){
   .btn:not(:disabled):hover{background:var(--dark-h)}
   .btn.accent:not(:disabled):hover{background:var(--accent-h)}
   .btn.ghost:not(:disabled):hover{background:var(--mist-h)}
-  header .who:hover{background:rgba(255,255,255,.22)}
-  nav button:hover{color:var(--dark)}
-  nav button.on:hover{color:var(--accent-h)}
-  .mode:hover{border-color:var(--soft);background:#FAFBFA}
-  .mode.on:hover{border-color:var(--accent-h);background:#F8E9DF}
+  header .who:hover{background:rgba(255,255,255,.28)}
+  nav button:hover{color:var(--dark);background:#F4F7F5}
+  nav button.on:hover{color:var(--accent-h);background:var(--accent-bg)}
+  .mode:hover{border-color:var(--dark)}
   .cheer button:hover,.more:hover{background:var(--mist)}
   .chat-in button:not(:disabled):hover{background:var(--accent-h)}
   .map-bar button:hover{background:var(--dark-h)}
+  .seg button:hover{background:var(--mist)}
 }
-header .who,nav button,.mode,.cheer button,.more,.chat-in button,.map-bar button{transition:background-color .2s,border-color .2s,color .2s}
+header .who,nav button,.mode,.cheer button,.more,.chat-in button,.map-bar button,.seg button{transition:background-color .2s,border-color .2s,color .2s}
 .row{display:flex;gap:var(--sp1)}
 .row>*{flex:1;min-width:0}
 /* ポイント */
 .gauge-wrap{display:flex;justify-content:center;padding:var(--sp1) 0 var(--sp2)}
-.gauge{width:180px;height:180px;border-radius:50%;display:grid;place-items:center}
-.gauge .inner{width:144px;height:144px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.gauge .num{font-size:44px;font-weight:900;line-height:1}
-.gauge .unit{font-size:var(--fs-s);color:var(--muted);margin-top:4px}
+.gauge{width:200px;height:200px;border-radius:50%;display:grid;place-items:center}
+.gauge .inner{width:156px;height:156px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .num{font-size:3rem;font-weight:900;line-height:1}
+.gauge .unit{font-size:var(--fs-s);color:var(--muted);margin-top:4px;font-weight:700}
 .center{text-align:center;margin-top:var(--sp1)}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp1);margin-top:var(--sp2)}
-.stat div{background:var(--mist);border-radius:12px;padding:var(--sp1);text-align:center}
+.stat div{background:var(--mist);border-radius:12px;padding:var(--sp1) 4px;text-align:center}
 .stat b{display:block;font-size:var(--fs-xl);line-height:1.3}
-.stat span{font-size:var(--fs-s);color:var(--body)}
-.week-bar{height:10px;background:var(--mist);border-radius:999px;overflow:hidden;margin:var(--sp1) 0}
+.stat span{font-size:.8rem;color:var(--body);font-weight:700;line-height:1.4;display:block}
+.week-bar{height:14px;background:var(--mist);border-radius:999px;overflow:hidden;margin:var(--sp1) 0;border:1px solid var(--line)}
 .week-bar i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .4s}
 .days{display:flex;gap:4px;margin-top:var(--sp2)}
-.days span{flex:1;min-width:0;text-align:center;font-size:var(--fs-s);line-height:1.4;padding:6px 0;border-radius:8px;background:var(--mist);color:var(--muted)}
+.days span{flex:1;min-width:0;text-align:center;font-size:.8rem;font-weight:700;line-height:1.35;padding:6px 0;border-radius:8px;background:var(--mist);color:var(--muted);border:2px solid transparent}
 .days span.done{background:var(--dark);color:#fff}
+.days span.done::after{content:"✓";display:block}
 table.rules{width:100%;border-collapse:collapse;font-size:var(--fs-m)}
-table.rules td{padding:var(--sp1) 0;border-bottom:1px solid var(--line);vertical-align:top}
-table.rules td:last-child{text-align:right;white-space:nowrap;font-weight:700;padding-left:var(--sp1)}
-.pill{display:inline-block;font-size:var(--fs-s);font-weight:700;border-radius:999px;padding:2px 10px;background:#FBF1EA;color:var(--accent)}
-.hist div{display:flex;justify-content:space-between;gap:var(--sp1);padding:var(--sp1) 0;border-bottom:1px solid var(--line);font-size:var(--fs-m)}
+table.rules td{padding:10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.rules td:last-child{text-align:right;white-space:nowrap;font-weight:900;padding-left:var(--sp1);color:var(--accent)}
+.pill{display:inline-block;font-size:var(--fs-s);font-weight:900;border-radius:999px;padding:2px 12px;background:var(--accent-bg);color:var(--accent)}
+.hist div{display:flex;justify-content:space-between;gap:var(--sp1);padding:10px 0;border-bottom:1px solid var(--line);font-size:var(--fs-s)}
 .hist div:last-child{border-bottom:none}
+/* ゴミタワー */
+.tower-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp1);flex-wrap:wrap}
+.liters{font-size:3rem;font-weight:900;line-height:1;color:var(--accent)}
+.liters small{font-size:var(--fs-xl);margin-left:4px}
+.tower-sub{font-size:var(--fs-s);color:var(--body);font-weight:700;margin:4px 0 0}
+.tower-wrap{display:flex;justify-content:center;align-items:flex-end;margin-top:var(--sp2);background:linear-gradient(#F3F8F5,#fff);border:2px solid var(--line);border-radius:14px;padding:var(--sp2) var(--sp2) 0;min-height:240px;position:relative;overflow:hidden}
+.tower{flex:1;display:flex;flex-direction:column-reverse;align-items:center;gap:3px;padding-bottom:0}
+.bag{width:min(60%,200px);height:28px;border-radius:10px 10px 7px 7px;position:relative;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:900;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.bag::before{content:"";position:absolute;top:-6px;left:50%;width:14px;height:8px;margin-left:-7px;background:inherit;border-radius:4px 4px 0 0;filter:brightness(.85)}
+.bag.c0{background:#2F6B5C}.bag.c1{background:#3F8270}.bag.c2{background:#557F9E}.bag.c3{background:#7A6A9A}
+.bag.part{opacity:.55}
+.bag.new{animation:drop .6s cubic-bezier(.3,1.4,.6,1) both}
+@keyframes drop{from{transform:translateY(-80px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bag.new{animation:none}.week-bar i{transition:none}}
+.ground{height:14px;width:100%;background:#8C7A5B;border-radius:6px 6px 0 0;margin-top:3px}
+.tower-side{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp1);margin-top:var(--sp2)}
+.tower-side:empty{display:none}
+.tower-side div{background:var(--mist);border-radius:12px;padding:8px 4px;text-align:center;font-size:.8rem;font-weight:700;line-height:1.4;color:var(--body)}
+.tower-side b{display:block;font-size:var(--fs-l);color:var(--dark)}
+.tower-empty[hidden]{display:none}
+.tower-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:var(--sp2);color:var(--muted);font-weight:700}
+/* 文字の大きさバー */
+.tsbar{display:flex;align-items:center;gap:var(--sp1);margin-bottom:var(--sp2);font-weight:700;font-size:var(--fs-s)}
+.tsbar .seg{flex:1}
+html.big .modes{flex-direction:column}
+html.big .mode{display:flex;align-items:center;gap:12px;text-align:left;min-height:0;padding:12px 14px}
+html.big .mode .e{flex:none}
+html.big .mode small{display:none}
 /* カメラ */
 .modes{display:flex;gap:var(--sp1);margin-bottom:var(--sp2)}
-.mode{flex:1;border:2px solid var(--line);background:#fff;border-radius:16px;padding:var(--sp2) var(--sp1);text-align:center;color:var(--dark)}
-.mode .e{font-size:28px;line-height:1.2}
-.mode b{display:block;font-size:var(--fs-m);margin-top:4px}
-.mode small{display:block;font-size:var(--fs-s);color:var(--muted)}
-.mode.on{border-color:var(--accent);background:#FBF1EA}
-.shot{border:2px dashed var(--soft);border-radius:16px;min-height:200px;display:grid;place-items:center;background:#fff;overflow:hidden;margin:var(--sp2) 0 var(--sp1)}
+.mode{flex:1;min-width:0;border:3px solid var(--line);background:#fff;border-radius:16px;padding:var(--sp2) var(--sp1);text-align:center;color:var(--dark);min-height:120px}
+.mode .e{font-size:2rem;line-height:1.2}
+.mode b{display:block;font-size:var(--fs-m);margin-top:4px;line-height:1.4}
+.mode small{display:block;font-size:.8rem;color:var(--muted);line-height:1.4}
+.mode.on{border-color:var(--accent);background:var(--accent-bg)}
+.mode.on b::before{content:"✓ "}
+.shot{border:3px dashed var(--line);border-radius:16px;min-height:200px;display:grid;place-items:center;background:#fff;overflow:hidden;margin:var(--sp2) 0 var(--sp1)}
 .shot img{width:100%;display:block}
-.shot .ph{color:var(--muted);font-size:var(--fs-m);text-align:center;padding:var(--sp3)}
+.shot .ph{color:var(--muted);font-size:var(--fs-m);font-weight:700;text-align:center;padding:var(--sp3)}
 .label{font-size:var(--fs-m);font-weight:700;margin:var(--sp2) 0 var(--sp1)}
 .pick{display:flex;flex-direction:column;gap:var(--sp1)}
-.pick label{display:flex;align-items:center;gap:var(--sp1);background:var(--mist);border-radius:10px;padding:10px 12px;font-size:var(--fs-m)}
-.check{display:flex;align-items:center;gap:var(--sp1);font-size:var(--fs-m);margin:var(--sp2) 0 var(--sp1)}
-.input{width:100%;font:inherit;font-size:var(--fs-l);border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--dark)}
-.input.bad{border-color:var(--err);background:#FDF3F2}
-.err{color:var(--err);font-size:var(--fs-s);font-weight:700;margin:4px 0 0;min-height:0}
+.pick label{display:flex;align-items:center;gap:10px;background:var(--mist);border:2px solid transparent;border-radius:12px;padding:10px 12px;min-height:var(--tap);font-size:var(--fs-m);line-height:1.5}
+.pick label:has(input:checked){border-color:var(--accent);background:var(--accent-bg)}
+input[type=radio],input[type=checkbox]{width:26px;height:26px;flex:none;accent-color:var(--accent);margin:0}
+.check{display:flex;align-items:center;gap:10px;font-size:var(--fs-m);margin:var(--sp2) 0 var(--sp1);min-height:var(--tap)}
+.input{width:100%;font-size:var(--fs-l);border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:var(--tap);background:#fff;color:var(--dark)}
+.input.bad{border-color:var(--err);background:#FDF0EF}
+.err{color:var(--err);font-size:var(--fs-s);font-weight:700;margin:6px 0 0}
+.err::before{content:"⚠ "}
 .err:empty{display:none}
 .count{font-size:var(--fs-s);color:var(--muted);text-align:right;margin-top:2px}
 .count.over{color:var(--err);font-weight:700}
 /* マップ */
 #map{flex:1;min-height:300px}
-.map-bar{padding:var(--sp1) var(--sp2);background:#fff;border-bottom:1px solid var(--line);display:flex;gap:var(--sp1);align-items:center;font-size:var(--fs-s)}
-.map-bar .legend{flex:1;display:flex;gap:12px;color:var(--body)}
-.map-bar button{border:none;background:var(--dark);color:#fff;border-radius:999px;padding:8px 14px;font-size:var(--fs-s)}
-.pin{font-size:26px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.map-bar{padding:var(--sp1) var(--sp2);background:#fff;border-bottom:2px solid var(--line);display:flex;gap:var(--sp1);align-items:center;font-size:var(--fs-s);font-weight:700;flex-wrap:wrap}
+.map-bar .legend{flex:1;display:flex;gap:12px;color:var(--body);flex-wrap:wrap}
+.map-bar button{border:none;background:var(--dark);color:#fff;border-radius:999px;padding:8px 16px;min-height:48px;font-size:var(--fs-s);font-weight:700}
+.pin{font-size:32px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
 .nomap{padding:var(--sp2)}
 .nomap p{margin:0 0 var(--sp1)}
+.leaflet-container{font:inherit;font-size:var(--fs-s)}
 /* チャット */
-.chat-list{flex:1;overflow-y:auto;padding:var(--sp2);display:flex;flex-direction:column;gap:12px}
-.more{align-self:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:var(--fs-s);color:var(--body)}
-.msg{max-width:85%;align-self:flex-start}
+.chat-list{flex:1;overflow-y:auto;padding:var(--sp2);display:flex;flex-direction:column;gap:14px}
+.more{align-self:center;border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;min-height:48px;font-size:var(--fs-s);font-weight:700;color:var(--body)}
+.msg{max-width:88%;align-self:flex-start}
 .msg.me{align-self:flex-end}
 .msg .meta{font-size:var(--fs-s);color:var(--muted);margin:0 4px 2px}
 .msg.me .meta{text-align:right}
-.bubble{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;font-size:var(--fs-m);line-height:1.6;word-break:break-word}
+.bubble{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;font-size:var(--fs-m);line-height:1.7;word-break:break-word}
 .msg.me .bubble{background:var(--dark);color:#fff;border-color:var(--dark)}
 .bubble img{width:100%;border-radius:10px;margin-top:var(--sp1);display:block;background:var(--mist);min-height:120px}
-.bubble .tag{display:inline-block;font-size:var(--fs-s);font-weight:700;background:var(--accent);color:#fff;border-radius:6px;padding:0 6px;margin-bottom:4px}
-.bubble .gone{display:block;font-size:var(--fs-s);opacity:.7;margin-top:4px}
+.bubble .tag{display:inline-block;font-size:var(--fs-s);font-weight:700;background:var(--accent);color:#fff;border-radius:6px;padding:0 8px;margin-bottom:4px}
+.bubble .gone{display:block;font-size:var(--fs-s);opacity:.8;margin-top:4px}
 .cheer{margin-top:4px}
 .msg.me .cheer{text-align:right}
-.cheer button{border:1px solid var(--line);background:#fff;border-radius:999px;font-size:var(--fs-s);padding:2px 10px}
-.chat-in{padding:var(--sp1) 12px;background:#fff;border-top:1px solid var(--line)}
+.cheer button{border:2px solid var(--line);background:#fff;border-radius:999px;font-size:var(--fs-s);font-weight:700;padding:4px 14px;min-height:44px}
+.chat-in{padding:var(--sp1) 12px;background:#fff;border-top:2px solid var(--line)}
 .chat-in .row{align-items:center}
-.chat-in input{flex:1;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font:inherit;font-size:var(--fs-l)}
+.chat-in input{flex:1;border:2px solid var(--line);border-radius:999px;padding:10px 16px;min-height:var(--tap);font-size:var(--fs-l)}
 .chat-in input.bad{border-color:var(--err)}
-.chat-in button{flex:none;border:none;background:var(--accent);color:#fff;border-radius:999px;padding:10px 16px;font-weight:700;font-size:var(--fs-m)}
+.chat-in button{flex:none;border:none;background:var(--accent);color:#fff;border-radius:999px;padding:0 20px;min-height:var(--tap);font-weight:700;font-size:var(--fs-m)}
 /* シート */
-.sheet-bg{position:fixed;inset:0;background:rgba(20,33,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:3000}
+.sheet-bg{position:fixed;inset:0;background:rgba(20,33,30,.5);display:none;align-items:flex-end;justify-content:center;z-index:3000}
 .sheet-bg.on{display:flex}
-.sheet{background:var(--light);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:var(--sp3) var(--sp2) calc(var(--sp3) + env(safe-area-inset-bottom));max-height:85vh;overflow-y:auto}
+.sheet{background:var(--light);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:var(--sp3) var(--sp2) calc(var(--sp3) + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto}
 .sheet h3{margin:0 0 var(--sp1);font-size:var(--fs-xl)}
-.code{font-size:32px;font-weight:900;letter-spacing:.12em;text-align:center;background:#fff;border:2px dashed var(--accent);border-radius:14px;padding:var(--sp2);margin:var(--sp2) 0}
+.code{font-size:2.2rem;font-weight:900;letter-spacing:.12em;text-align:center;background:#fff;border:3px dashed var(--accent);border-radius:14px;padding:var(--sp2);margin:var(--sp2) 0}
 .field{margin-bottom:var(--sp2)}
 .field>span{display:block;font-size:var(--fs-m);font-weight:700;margin-bottom:4px}
 select.input{appearance:auto}
-hr{border:none;border-top:1px solid var(--line);margin:var(--sp3) 0 var(--sp2)}
+.seg{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.seg button{flex:1;border:none;background:#fff;min-height:var(--tap);font-weight:700;color:var(--dark)}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--dark);color:#fff}
+hr{border:none;border-top:2px solid var(--line);margin:var(--sp3) 0 var(--sp2)}
 /* お知らせ */
-.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 16px;border-radius:14px;font-size:var(--fs-m);line-height:1.5;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4000;width:max-content;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:12px 18px;border-radius:14px;font-size:var(--fs-m);font-weight:700;line-height:1.5;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4000;width:max-content;max-width:calc(100% - 32px);text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .toast.on{opacity:1}
 .toast.bad{background:var(--err)}
-.banner{display:none;background:#FDF3F2;color:var(--err);border-bottom:1px solid #F2C9C5;padding:var(--sp1) var(--sp2);font-size:var(--fs-s);font-weight:700;align-items:center;gap:var(--sp1)}
+.banner{display:none;background:#FDF0EF;color:var(--err);border-bottom:2px solid #F0BDB8;padding:var(--sp1) var(--sp2);font-size:var(--fs-s);font-weight:700;align-items:center;gap:var(--sp1)}
 .banner.on{display:flex}
 .banner span{flex:1}
-.banner button{border:none;background:var(--err);color:#fff;border-radius:999px;padding:6px 12px;font-size:var(--fs-s);font-weight:700}
-a{color:var(--accent)}
+.banner button{border:none;background:var(--err);color:#fff;border-radius:999px;padding:6px 14px;min-height:44px;font-size:var(--fs-s);font-weight:700}
+a{color:var(--focus)}
 </style>
 </head>
 <body>
 <div class="app">
  <header>
-  <div><h1>ポイっと集合！</h1><div class="sub">試作版・データはこの端末だけに保存</div></div>
+  <div><h1>まちピカ</h1><div class="sub">試作版</div></div>
   <button class="who" id="whoBtn">⚙️ 設定</button>
  </header>
  <div class="banner" id="saveBanner" role="alert"><span id="saveMsg">保存できていません</span><button id="retryBtn">もう一度保存</button></div>
  <main id="main">
   <!-- ポイント -->
   <section class="view on" id="v-home">
+   <div class="tsbar"><span>文字の大きさ</span><div class="seg" role="group" aria-label="文字の大きさ"><button data-ts="0">ふつう</button><button data-ts="1" style="font-size:1.2em">大きい</button></div></div>
    <div class="card">
     <div class="gauge-wrap"><div class="gauge" id="gauge"><div class="inner"><div class="num" id="bal">0</div><div class="unit">/ 100 pt で交換</div></div></div></div>
     <button class="btn accent" id="exBtn">ポイントを交換する</button>
     <p class="muted center" id="nextPay"></p>
+   </div>
+   <div class="card" id="towerCard">
+    <h2>🗑️ あなたが拾ったゴミ</h2>
+    <div class="tower-head">
+     <div><div class="liters" id="liters">0<small>リットル</small></div><p class="tower-sub" id="towerSub">1回の投稿＝2リットルとして数えています</p></div>
+    </div>
+    <div class="tower-wrap" aria-hidden="true">
+     <div class="tower" id="tower"></div>
+     <div class="tower-empty" id="towerEmpty">ゴミを拾って「捨てているところ」を撮ると、<br>ここにゴミ袋が積み上がっていきます</div>
+    </div>
+    <div class="ground" aria-hidden="true"></div>
+    <div class="tower-side" id="towerSide"></div>
    </div>
    <div class="card" id="trialCard" hidden>
     <h2>🧹 試運転：清掃活動に参加</h2>
@@ -174,18 +230,20 @@ a{color:var(--accent)}
    <div class="card">
     <h2>今週の見込みポイント <span class="pill" id="weekPill">0 / 100</span></h2>
     <div class="week-bar"><i id="weekBar" style="width:0"></i></div>
-    <p class="muted">週が終わったあと、3日間の確認をしてから追加されます。</p>
+    <p class="muted">今週のポイントは、毎週決まった時間にまとめて追加されます。</p>
     <div class="days" id="days"></div>
     <div class="stat">
      <div><b id="sDays">0</b><span>回収した日</span></div>
      <div><b id="sBonus">—</b><span>週3日ボーナス</span></div>
+     <div><b id="sChecks">0/5</b><span>マップの印</span></div>
     </div>
    </div>
    <div class="card">
     <h2>ポイントのつき方</h2>
     <table class="rules">
      <tr><td>写真を撮ってゴミを回収（1日1回まで）</td><td>10 pt</td></tr>
-     <tr><td>1週間に3日以上回収</td><td>+30 pt</td></tr>
+     <tr><td>1週間に3日以上回収</td><td>+20 pt</td></tr>
+     <tr><td>ゴミの多い場所をマップにチェック（週5回まで）</td><td>2 pt</td></tr>
      <tr><td>1週間でもらえる最大</td><td>100 pt</td></tr>
     </table>
     <p class="muted" style="margin-top:var(--sp1)">続けた日数を重く、ゴミの量は軽く見ています。</p>
@@ -211,7 +269,7 @@ a{color:var(--accent)}
     <div class="label">どこで拾ったゴミ？</div>
     <div class="pick" id="pickList"></div>
    </div>
-   <label class="check"><input type="checkbox" id="toChat" checked> チャットにも投稿する（毎日の決まった時間にまとめて）</label>
+   <label class="check"><input type="checkbox" id="toChat" checked> チャットにも投稿する</label>
    <input class="input" id="camNote" maxlength="120" placeholder="ひとこと（例：駅前のベンチの下にありました）">
    <div class="count" id="camCount">0 / 80</div>
    <p class="err" id="noteErr"></p>
@@ -221,7 +279,7 @@ a{color:var(--accent)}
   <!-- マップ -->
   <section class="view" id="v-map">
    <div class="map-bar">
-    <div class="legend"><span>🗑️ ゴミが多い</span><span>✨ 拾われた</span></div>
+    <div class="legend"><span>🗑️＝ゴミが多い場所</span><span>✨＝拾われた場所</span></div>
     <button id="locBtn">📍 現在地</button>
    </div>
    <div id="map"></div>
@@ -261,7 +319,8 @@ a{color:var(--accent)}
 
 <script>
 // ================= 設定値（ここを変えるとルールが変わる） =================
-const RULES = { pickupPerDay:10, bonusDays:3, bonusPts:30, weekMax:100, exchangeCost:100, graceDays:3, reportLimit:3, banDays:7 };
+const LITERS_PER_POST = 2; // 1回の投稿で拾ったゴミの量（リットル）
+const RULES = { pickupPerDay:10, bonusDays:3, bonusPts:20, checkPts:2, checkMax:5, weekMax:100, exchangeCost:100 };
 const LIMITS = { name:16, chat:200, note:80, photoMB:20, chatPage:50 };
 const FALLBACK = {lat:33.7262, lng:135.9930, name:'新宮駅付近'}; // 位置情報が取れないときの仮の場所
 const DAYNAMES = ['日','月','火','水','木','金','土'];
@@ -272,7 +331,7 @@ const WEEK = 7*86400000;
 const $ = id => document.getElementById(id);
 function esc(t){ return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmt(t){ const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
-function toast(t,bad){ const el=$('toast'); el.textContent=t; el.classList.toggle('bad',!!bad); el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),bad?3600:2400); }
+function toast(t,bad){ const el=$('toast'); el.textContent=t; el.classList.toggle('bad',!!bad); el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),bad?4500:3500); }
 
 // ================= 入力チェック =================
 // 結果は {ok, value, error}
@@ -303,7 +362,7 @@ function prevBoundary(now, dow, hour){
 }
 function newState(){
   const s = {
-    v:2, name:'', payDow:0, payHour:20, trial:false, balance:0, postHour:18, viewer:1, banUntil:0, pending:[], weekStart:0,
+    v:2, name:'', payDow:0, payHour:20, trial:false, bigText:false, balance:0, weekStart:0, pickupLog:[],
     week:{pickupDays:[], checks:0}, history:[], exchanges:[], photos:{},
     spots:[
       {id:1,lat:33.7275,lng:135.9912,status:'trash',note:'サンプル：駅前の植え込み',at:Date.now()-86400000*2},
@@ -311,7 +370,7 @@ function newState(){
       {id:3,lat:33.7309,lng:135.9858,status:'clean',note:'サンプル：拾われました',at:Date.now()-3600000*5}
     ],
     chat:[
-      {id:1,name:'運営チーム',text:'ポイっと集合！の試作版へようこそ。拾ったら写真で報告しよう！',at:Date.now()-86400000*2,cheers:3},
+      {id:1,name:'運営チーム',text:'まちピカの試作版へようこそ。拾ったら写真で報告しよう！',at:Date.now()-86400000*2,cheers:3},
       {id:2,name:'さんぷる',text:'駅前に空き缶が3つありました。マップにチェックしました！',at:Date.now()-86400000,cheers:5,tag:'🗑️ ゴミを見つけた'}
     ],
     nextId:100
@@ -328,9 +387,9 @@ function sanitize(s){
   return {
     v:2,
     name: typeof s.name==='string' ? s.name.slice(0,LIMITS.name) : '',
-    payDow: num(s.payDow,0,0,6), payHour: num(s.payHour,20,0,23), trial: !!s.trial,
-    balance: num(s.balance,0,0,1e7), postHour: num(s.postHour,18,0,23), viewer: num(s.viewer,1,1,4), banUntil: num(s.banUntil,0,0,9e15),
-    pending: arr(s.pending).filter(x=>x&&Number.isFinite(x.payAt)&&Number.isFinite(x.pts)), weekStart: num(s.weekStart,d.weekStart,0,9e15),
+    payDow: num(s.payDow,0,0,6), payHour: num(s.payHour,20,0,23), trial: !!s.trial, bigText: !!s.bigText,
+    pickupLog: arr(s.pickupLog).filter(t=>Number.isFinite(t)),
+    balance: num(s.balance,0,0,1e7), weekStart: num(s.weekStart,d.weekStart,0,9e15),
     week:{ pickupDays: arr(s.week&&s.week.pickupDays).filter(x=>typeof x==='string'), checks: num(s.week&&s.week.checks,0,0,1000) },
     history: arr(s.history).filter(h=>h&&Number.isFinite(h.at)),
     exchanges: arr(s.exchanges).filter(e=>e&&Number.isFinite(e.at)),
@@ -395,20 +454,21 @@ function photoOf(id){ return id!=null && S.photos[id] ? S.photos[id] : null; }
 function weekPoints(w){
   const days=w.pickupDays.length, pick=days*RULES.pickupPerDay;
   const bonus=days>=RULES.bonusDays?RULES.bonusPts:0;
-  return {days,pick,bonus,total:Math.min(pick+bonus,RULES.weekMax)};
+  const checks=Math.min(w.checks,RULES.checkMax)*RULES.checkPts;
+  return {days,pick,bonus,checks,total:Math.min(pick+bonus+checks,RULES.weekMax)};
 }
-function banned(){ return Date.now() < S.banUntil; }
 function settleWeeks(force){
   let changed=false;
   while (Date.now() >= S.weekStart + WEEK || force){
-    const p=weekPoints(S.week), end=force?Date.now():S.weekStart+WEEK;
-    if (p.total>0) S.pending.push({payAt:end+RULES.graceDays*86400000, pts:p.total, label:`回収${p.days}日`});
+    const p=weekPoints(S.week);
+    if (p.total>0 || force){
+      S.balance+=p.total;
+      S.history.unshift({at:force?Date.now():S.weekStart+WEEK, pts:p.total, label:`回収${p.days}日・チェック${Math.min(S.week.checks,RULES.checkMax)}回`});
+    }
     S.week={pickupDays:[],checks:0};
-    S.weekStart=end; changed=true; force=false;
+    S.weekStart = force ? Date.now() : S.weekStart+WEEK;
+    changed=true; force=false;
   }
-  const due=S.pending.filter(x=>x.payAt<=Date.now());
-  due.forEach(x=>{ S.balance+=x.pts; S.history.unshift({at:x.payAt,pts:x.pts,label:x.label}); });
-  if (due.length){ S.pending=S.pending.filter(x=>!due.includes(x)); changed=true; }
   if (changed) save();
 }
 function today(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
@@ -451,14 +511,13 @@ function renderHome(){
   $('exBtn').disabled=S.balance<RULES.exchangeCost;
   $('exBtn').textContent=S.balance>=RULES.exchangeCost?'ポイントを交換する':`交換まであと ${RULES.exchangeCost-S.balance} pt`;
   const next=new Date(S.weekStart+WEEK);
-  $('nextPay').textContent=`今週の締め：${next.getMonth()+1}/${next.getDate()}（${DAYNAMES[next.getDay()]}）${next.getHours()}:00（付与は3日後）`
-    +S.pending.map(x=>`／確認中 ${x.pts}pt（${fmt(x.payAt)}に付与）`).join('')
-    +(banned()?`／⛔ 通報により ${fmt(S.banUntil)} までポイントはつきません`:'');
+  $('nextPay').textContent=`次のポイント追加：${next.getMonth()+1}/${next.getDate()}（${DAYNAMES[next.getDay()]}）${next.getHours()}:00`;
   const p=weekPoints(S.week);
   $('weekPill').textContent=`${p.total} / ${RULES.weekMax}`;
   $('weekBar').style.width=(p.total/RULES.weekMax*100)+'%';
   $('sDays').textContent=p.days;
   $('sBonus').textContent=p.bonus?'+'+p.bonus:`あと${Math.max(RULES.bonusDays-p.days,0)}日`;
+  $('sChecks').textContent=`${Math.min(S.week.checks,RULES.checkMax)}/${RULES.checkMax}`;
   let html='';
   for(let i=0;i<7;i++){ const d=new Date(S.weekStart+i*86400000); const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
     html+=`<span class="${S.week.pickupDays.includes(k)?'done':''}">${DAYNAMES[d.getDay()]}<br>${d.getDate()}</span>`; }
@@ -467,7 +526,29 @@ function renderHome(){
   const done=S.week.pickupDays.includes(today());
   $('trialBtn').disabled=done; $('trialBtn').textContent=done?'今日は参加済み ✓':'今日の清掃活動に参加した';
   const items=[...S.history.map(h=>({at:h.at,t:`週のポイント追加（${h.label}）`,p:'+'+h.pts})),...S.exchanges.map(e=>({at:e.at,t:`交換：${e.item}`,p:'−'+RULES.exchangeCost}))].sort((a,b)=>b.at-a.at);
+  renderTower();
   $('hist').innerHTML=items.length?items.slice(0,20).map(i=>`<div><span>${fmt(i.at)}　${esc(i.t)}</span><b>${i.p}</b></div>`).join(''):'<p class="muted">まだありません</p>';
+}
+
+
+// ================= ゴミタワー =================
+let towerNew=false;
+function renderTower(){
+  const posts=S.pickupLog.length, liters=posts*LITERS_PER_POST;
+  $('liters').innerHTML=`${liters}<small>リットル</small>`;
+  const weekAgo=Date.now()-7*86400000, wk=S.pickupLog.filter(t=>t>=weekAgo).length*LITERS_PER_POST;
+  // 1つの袋が表す量を、量が増えたら大きくする（画面からはみ出さないように）
+  const unitPosts = posts<=10 ? 1 : posts<=50 ? 5 : posts<=250 ? 25 : 100;
+  const unitL = unitPosts*LITERS_PER_POST;
+  const full = Math.floor(posts/unitPosts), rest = posts%unitPosts;
+  let html='';
+  for(let i=0;i<full;i++) html+=`<div class="bag c${i%4}${towerNew&&i===full-1&&!rest?' new':''}">${unitL}L</div>`;
+  if(rest) html+=`<div class="bag part c${full%4}${towerNew?' new':''}">${rest*LITERS_PER_POST}L</div>`;
+  $('tower').innerHTML=html;
+  $('towerEmpty').hidden=posts>0;
+  $('towerSide').innerHTML = posts ? `<div>拾った回数<b>${posts}回</b></div><div>この7日間<b>${wk}L</b></div><div>45Lのゴミ袋<b>約${(liters/45).toFixed(1)}袋</b></div>` : '';
+  $('towerSub').textContent = posts ? `1回＝${LITERS_PER_POST}L、袋1つ＝${unitL}Lで数えています` : `1回の投稿＝${LITERS_PER_POST}リットルとして数えています`;
+  towerNew=false;
 }
 
 // ================= 位置 =================
@@ -483,7 +564,7 @@ function dist(a,b){ const R=6371000,t=x=>x*Math.PI/180,dLa=t(b.lat-a.lat),dLo=t(
 // ================= カメラ =================
 let mode='found', photo=null, lastPos=null, busy=false;
 const help={
-  found:'落ちているゴミを撮ると、その場所がマップに 🗑️ で記録されます（ポイントはつきません）。',
+  found:'落ちているゴミを撮ると、その場所がマップに 🗑️ で記録されます（ゴミの多い場所のチェック：2pt、週5回まで）。',
   dispose:'拾ったゴミを捨てているところを撮ります。どこで拾ったかを選ぶと、マップの 🗑️ が ✨ に変わります（1日1回 10pt）。'
 };
 function setMode(m){ mode=m==='dispose'?'dispose':'found'; draft.mode=mode; saveDraft();
@@ -526,20 +607,20 @@ $('saveShot').onclick=async()=>{
   const pid=addPhoto(photo); let msg='';
   if (mode==='found'){
     S.spots.push({id:S.nextId++,lat:pos.lat,lng:pos.lng,status:'trash',note:n.value||'ゴミの多い場所',at:Date.now(),photoId:pid});
-    msg='マップに記録しました';
+    if (S.week.checks<RULES.checkMax){ S.week.checks++; msg=`マップに記録しました（+${RULES.checkPts}pt 見込み）`; }
+    else msg='マップに記録しました（今週のチェック上限に達しています）';
   } else {
     const pk=(document.querySelector('input[name=pk]:checked')||{}).value;
     const s=pk&&pk!=='none'?S.spots.find(x=>String(x.id)===pk):null;
     if (s){ s.status='clean'; s.at=Date.now(); s.cleanPhotoId=pid; }
     else S.spots.push({id:S.nextId++,lat:pos.lat,lng:pos.lng,status:'clean',note:n.value||'ここで拾われました',at:Date.now(),photoId:pid});
-    if (banned()) msg='記録しました（ペナルティ中のためポイントなし）';
-    else if (!S.week.pickupDays.includes(today())){ S.week.pickupDays.push(today()); msg=`回収を記録しました（+${RULES.pickupPerDay}pt 見込み）`; }
-    else msg='回収を記録しました（今日の回収ポイントは記録済み）';
+    S.pickupLog.push(Date.now()); towerNew=true;
+    const L=S.pickupLog.length*LITERS_PER_POST;
+    if (!S.week.pickupDays.includes(today())){ S.week.pickupDays.push(today()); msg=`+${LITERS_PER_POST}リットル！ 合計${L}リットル拾いました（+${RULES.pickupPerDay}pt 見込み）`; }
+    else msg=`+${LITERS_PER_POST}リットル！ 合計${L}リットル拾いました（今日のポイントは記録済み）`;
   }
   if ($('toChat').checked){
-    const due=new Date(); due.setHours(S.postHour,0,0,0); if(due<=new Date()) due.setDate(due.getDate()+1);
-    msg+=`／写真は${fmt(due)}にチャットへ投稿`;
-    S.chat.push({id:S.nextId++,showAt:due.getTime(),name:S.name||'わたし',me:true,text:n.value||(mode==='found'?'ゴミを見つけました！':'ゴミを拾って捨てました！'),photoId:pid,at:Date.now(),cheers:0,tag:mode==='found'?'🗑️ ゴミを見つけた':'✨ 拾って捨てた'});
+    S.chat.push({id:S.nextId++,name:S.name||'わたし',me:true,text:n.value||(mode==='found'?'ゴミを見つけました！':'ゴミを拾って捨てました！'),photoId:pid,at:Date.now(),cheers:0,tag:mode==='found'?'🗑️ ゴミを見つけた':'✨ 拾って捨てた'});
   }
   if (pos.fallback) msg+='／位置が取れないため'+FALLBACK.name+'を仮に使用';
   save(); toast(msg);
@@ -565,7 +646,7 @@ function initMap(){
   },50);
 }
 const icons={};
-function iconFor(st){ return icons[st] || (icons[st]=L.divIcon({className:'',html:`<div class="pin">${st==='trash'?'🗑️':'✨'}</div>`,iconSize:[28,28],iconAnchor:[14,14]})); }
+function iconFor(st){ return icons[st] || (icons[st]=L.divIcon({className:'',html:`<div class="pin">${st==='trash'?'🗑️':'✨'}</div>`,iconSize:[34,34],iconAnchor:[17,17]})); }
 function drawSpots(){
   if (!layer) return; layer.clearLayers();
   S.spots.forEach(s=>{
@@ -590,28 +671,17 @@ function msgHTML(m){
   const pic=photoOf(m.photoId);
   return `<div class="msg ${m.me?'me':''}"><div class="meta">${esc(m.name)}・${fmt(m.at)}</div>
     <div class="bubble">${m.tag?`<span class="tag">${esc(m.tag)}</span><br>`:''}${esc(m.text)}${pic?`<img src="${pic}" alt="投稿された写真" loading="lazy" decoding="async">`:(m.photoId!=null?'<span class="gone">（写真は容量のため整理されました）</span>':'')}</div>
-    <div class="cheer"><button data-c="${m.id}" aria-label="応援する">👏 <span>${m.cheers||0}</span></button>${m.me&&S.viewer===1?'':`<button data-r="${m.id}">${(m.reports||[]).includes(S.viewer)?'通報済み':'🚩 通報'}</button>`}${(m.reports||[]).length>=RULES.reportLimit?'<small> ⛔ 通報が3件</small>':''}</div></div>`;
+    <div class="cheer"><button data-c="${m.id}" aria-label="応援する">👏 <span>${m.cheers||0}</span></button></div></div>`;
 }
 function renderChat(scroll){
-  const shown=S.chat.filter(m=>!m.showAt||m.showAt<=Date.now()).sort((a,b)=>(a.showAt||a.at)-(b.showAt||b.at));
-  const list=$('chatList'), total=shown.length, start=Math.max(0,total-chatShown);
+  const list=$('chatList'), total=S.chat.length, start=Math.max(0,total-chatShown);
   const prevH=list.scrollHeight, prevTop=list.scrollTop;
-  list.innerHTML=(start>0?`<button class="more" id="moreBtn">前の投稿を表示（あと${start}件）</button>`:'')+shown.slice(start).map(msgHTML).join('');
+  list.innerHTML=(start>0?`<button class="more" id="moreBtn">前の投稿を表示（あと${start}件）</button>`:'')+S.chat.slice(start).map(msgHTML).join('');
   if (scroll) list.scrollTop=list.scrollHeight; else list.scrollTop=list.scrollHeight-prevH+prevTop;
 }
 // 1つの係でまとめて受け取る（投稿が多くても軽い）
 $('chatList').addEventListener('click',e=>{
   if (e.target.closest('#moreBtn')){ chatShown+=LIMITS.chatPage; renderChat(false); return; }
-  const rb=e.target.closest('[data-r]');
-  if (rb){
-    const t=S.chat.find(x=>String(x.id)===rb.dataset.r); if(!t) return;
-    t.reports=t.reports||[];
-    if (t.reports.includes(S.viewer)) return toast('この投稿はもう通報しています',true);
-    if (!confirm('この投稿を通報しますか？')) return;
-    t.reports.push(S.viewer);
-    if (t.me && t.reports.length===RULES.reportLimit) S.banUntil=Date.now()+RULES.banDays*86400000;
-    save(); renderChat(false); return toast('通報しました');
-  }
   const b=e.target.closest('[data-c]'); if(!b) return;
   const m=S.chat.find(x=>String(x.id)===b.dataset.c); if(!m) return;
   m.cheers=(m.cheers||0)+1; b.querySelector('span').textContent=m.cheers; saveSoon();
@@ -646,7 +716,7 @@ $('exBtn').onclick=()=>{
    <p class="muted">交換品は仮のものです。協力店で、この画面のコードを見せて受け取ります。</p>
    <div class="pick" style="margin:var(--sp2) 0">
     <label><input type="radio" name="item" value="ゴミ祭で作ったリサイクル品" checked> ♻️ ゴミ祭で作ったリサイクル品</label>
-    ${S.trial?'<p class="muted">クーポンはお店と相談中のため、試運転では出ません。</p>':'<label><input type="radio" name="item" value="協力店のクーポン"> 🎫 協力店のクーポン（内容はお店と相談中）</label>'}
+    <label><input type="radio" name="item" value="協力店のクーポン"> 🎫 協力店のクーポン（〇円以上で〇円引き）</label>
    </div>
    <div class="row"><button class="btn ghost" id="exCancel">やめる</button><button class="btn accent" id="exOk">交換する</button></div>`);
   $('exCancel').onclick=()=>closeSheet();
@@ -664,16 +734,17 @@ $('exBtn').onclick=()=>{
 
 function openSettings(first){
   openSheet(`<h3>${first?'はじめに':'設定'}</h3>
+   <div class="field"><span>文字の大きさ</span><div class="seg" role="group" aria-label="文字の大きさ"><button id="tsN" aria-pressed="${!S.bigText}">ふつう</button><button id="tsB" aria-pressed="${!!S.bigText}" style="font-size:1.2em">大きい</button></div></div>
    <div class="field"><span>ニックネーム（チャットに表示）</span><input class="input" id="stName" maxlength="40" placeholder="例：くまのたろう"><div class="count" id="stCount">0 / ${LIMITS.name}</div><p class="err" id="stNameErr"></p></div>
    <div class="field"><span>ポイントを追加する曜日と時間</span>
     <div class="row"><select class="input" id="stDow">${DAYNAMES.map((d,i)=>`<option value="${i}" ${i===S.payDow?'selected':''}>${d}曜日</option>`).join('')}</select>
     <select class="input" id="stHour">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===S.payHour?'selected':''}>${h}:00</option>`).join('')}</select></div><p class="err" id="stPayErr"></p></div>
    <label class="check" style="margin-top:0"><input type="checkbox" id="stTrial" ${S.trial?'checked':''}> 試運転モード（清掃活動への参加でポイント）</label>
-   <div class="field"><span>写真をチャットに出す時間（毎日）</span><select class="input" id="stPost">${Array.from({length:24},(_,h)=>`<option value="${h}" ${h===S.postHour?'selected':''}>${h}:00</option>`).join('')}</select></div>
-   <div class="field"><span>デモ用：いま使っている人（通報のテスト）</span><select class="input" id="stViewer">${[1,2,3,4].map(i=>`<option value="${i}" ${i===S.viewer?'selected':''}>${i===1?'自分':'ほかの人'+(i-1)}</option>`).join('')}</select></div>
    <button class="btn" id="stSave" style="margin-top:var(--sp2)">保存する</button>
    <hr><p class="muted" style="margin-bottom:var(--sp1)">デモ用（発表や試運転の説明で使う）</p>
-   <div class="row"><button class="btn ghost" id="stSettle">今週をしめる</button><button class="btn ghost" id="stPay">確認を終えて付与</button><button class="btn ghost" id="stPostNow">写真を今すぐ投稿</button><button class="btn ghost" id="stReset">データを消す</button></div>`);
+   <div class="row"><button class="btn ghost" id="stSettle">今週分を追加</button><button class="btn ghost" id="stReset">データを消す</button></div>`);
+  const setTS=b=>{ S.bigText=b; applyTextSize(); $('tsN').setAttribute('aria-pressed',String(!b)); $('tsB').setAttribute('aria-pressed',String(b)); save(); if(map) setTimeout(()=>map.invalidateSize(),50); };
+  $('tsN').onclick=()=>setTS(false); $('tsB').onclick=()=>setTS(true);
   const nm=$('stName'); nm.value = typeof draft.name==='string' ? draft.name : S.name;
   counter(nm,$('stCount'),LIMITS.name);
   nm.addEventListener('input',()=>{ draft.name=nm.value; saveDraft(); counter(nm,$('stCount'),LIMITS.name); showErr(nm,$('stNameErr'),''); });
@@ -683,12 +754,10 @@ function openSettings(first){
     const dow=Number($('stDow').value), hr=Number($('stHour').value);
     if (!Number.isInteger(dow)||dow<0||dow>6||!Number.isInteger(hr)||hr<0||hr>23) return showErr(null,$('stPayErr'),'曜日か時間の値が正しくありません。選び直してください');
     if (dow!==S.payDow||hr!==S.payHour){ S.payDow=dow; S.payHour=hr; S.weekStart=prevBoundary(new Date(),dow,hr); }
-    S.postHour=Number($('stPost').value); S.viewer=Number($('stViewer').value); S.name=r.value; S.trial=$('stTrial').checked; delete draft.name; saveDraft();
+    S.name=r.value; S.trial=$('stTrial').checked; delete draft.name; saveDraft();
     save(); closeSheet(); renderHome(); toast('保存しました');
   };
-  $('stSettle').onclick=()=>{ const p=weekPoints(S.week).total; settleWeeks(true); closeSheet(); renderHome(); toast(`今週分 ${p}pt は確認中になりました`); };
-  $('stPay').onclick=()=>{ S.pending.forEach(x=>x.payAt=Date.now()); settleWeeks(false); closeSheet(); renderHome(); toast('確認中のポイントを付与しました'); };
-  $('stPostNow').onclick=()=>{ S.chat.forEach(m=>{ if(m.showAt>Date.now()) m.showAt=Date.now(); }); save(); closeSheet(); if(current==='chat') renderChat(true); toast('写真を投稿しました'); };
+  $('stSettle').onclick=()=>{ const p=weekPoints(S.week).total; settleWeeks(true); closeSheet(); renderHome(); toast(`今週分 ${p}pt を追加しました`); };
   $('stReset').onclick=()=>{
     $('sheet').innerHTML=`<h3>データを消しますか？</h3><p class="muted" style="margin-bottom:var(--sp2)">この端末のポイント・写真・チャットがすべて消えます。元に戻せません。</p><div class="row"><button class="btn ghost" id="rsNo">やめる</button><button class="btn accent" id="rsYes">消す</button></div>`;
     $('rsNo').onclick=()=>closeSheet();
@@ -697,17 +766,20 @@ function openSettings(first){
 }
 $('whoBtn').onclick=()=>openSettings(false);
 
-$('trialBtn').onclick=()=>{ if(banned()) return toast('ペナルティ中のためポイントはつきません',true); if(S.week.pickupDays.includes(today())) return;
+$('trialBtn').onclick=()=>{ if(S.week.pickupDays.includes(today())) return;
   S.week.pickupDays.push(today()); save(); renderHome(); toast(`清掃活動への参加を記録しました（+${RULES.pickupPerDay}pt 見込み）`); };
 
 // ================= 予期しないエラー =================
 window.addEventListener('error',()=>toast('エラーが起きました。もう一度試すか、ページを読み込み直してください',true));
 window.addEventListener('unhandledrejection',()=>toast('エラーが起きました。もう一度試してください',true));
 
-// 1分ごとに、付与と定時投稿を確かめる
-setInterval(()=>{ settleWeeks(false); if(current==='home') renderHome(); if(current==='chat') renderChat(false); },60000);
-
+function applyTextSize(){
+  document.documentElement.classList.toggle('big', !!S.bigText);
+  document.querySelectorAll('[data-ts]').forEach(b=>b.setAttribute('aria-pressed', String((b.dataset.ts==='1')===!!S.bigText)));
+}
+document.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{ S.bigText=b.dataset.ts==='1'; applyTextSize(); save(); if(map) setTimeout(()=>map.invalidateSize(),50); });
 // ================= 起動 =================
+applyTextSize();
 bindDraft($('chatTxt'),'chat');
 bindDraft($('camNote'),'note'); counter($('camNote'),$('camCount'),LIMITS.note);
 if (typeof draft.photo==='string' && draft.photo.startsWith('data:image/')) photo=draft.photo;
